@@ -1,0 +1,32 @@
+# Developer & Architecture Guide
+
+## 1. Project Overview
+Airbnb Market Intelligence & AI Copilot is an end-to-end Data Science, BI, and AI Engineering platform built on fresh Inside Airbnb data for four US markets: Austin, Chicago, Seattle, and Boston.
+
+## 2. Core Architecture Decisions
+- **Cities (Austin, Chicago, Seattle, Boston):** Chosen for 100% USD currency consistency (fixing the mixed-currency flaw common in global static CSV tutorials) and English review text for RAG.
+- **Database (PostgreSQL):** Local star schema (`dim_city`, `dim_host`, `dim_listing`, `fact_reviews`, `fact_listing_predictions`) serving Power BI, ML pipelines, and the Text-to-SQL AI agent from one source of truth.
+- **ML Engine (LightGBM + SHAP):** Predicts fair nightly price using group-aware splits (preventing host-level data leakage) and explains price drivers per listing.
+- **AI Copilot (Text-to-SQL + Review RAG):** Combines read-only SQL analytics with vector-retrieved guest reviews (embedded locally on RTX 4050) and an automated 20-question evaluation suite.
+
+## 3. Repository Map
+- `data/` — Raw `.csv.gz` snapshots (gitignored) and cleaned staging files.
+- `sql/` — Star schema DDL (`schema/`), BI & AI views (`views/`), and reconciliation queries (`validation/`).
+- `src/etl/` — Download, cleaning, and PostgreSQL loading scripts.
+- `src/ml/` — Feature engineering, LightGBM training, and SHAP scoring.
+- `src/ai/` — Read-only Text-to-SQL agent and Review RAG pipeline.
+- `app/` — Deployable Streamlit web application.
+- `tests/` — Automated `pytest` data quality and pipeline tests.
+- `evals/` — Automated LLM evaluation scripts for SQL accuracy and RAG faithfulness.
+- `docs/` — Living documentation (`dev.md`, `terms.md`, `output.md`).
+
+## 4. Local Setup (Windows / VS Code)
+1. Clone the repo and open in VS Code.
+2. Run `python -m venv .venv` and `.\.venv\Scripts\Activate.ps1`.
+3. Copy `.env.example` to `.env` and fill in local PostgreSQL credentials.
+4. Install dependencies with `pip install -r requirements.txt`.
+
+## 5. Phase Changelog
+### Phase 0 — Setup & Documentation Foundation
+- Status: In Progress
+- Created project directory layout, `.gitignore`, `.env.example`, and living docs (`dev.md`, `terms.md`, `output.md`).
