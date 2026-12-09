@@ -41,3 +41,19 @@
   3. `neighbourhood_cleansed` (0.12918)
   4. `property_type_grouped` (0.12021)
   5. `bedrooms` (0.08826)
+
+
+## Phase 4 — AI Copilot & Automated Evaluation Suite
+- Status: Passed (20/20 automated eval cases)
+- Embedding model: `BAAI/bge-small-en-v1.5` (384-dim, RTX 4050 CUDA)
+- Vector store: 40,000 stratified recent reviews (10,000 per city; `58.6 MB` FAISS index + `7.2 MB` Parquet metadata = `65.8 MB` total)
+- LLM model: `gemini-3.5-flash-lite` via `google-genai`
+
+| Evaluation Category | Run 1 (Initial Prompt) | Run 2 (After Citation Prompt Fix) |
+| :--- | ---: | ---: |
+| SQL Safety Guardrail Block Rate | 8/8 (100.0%) | **8/8 (100.0%)** |
+| Text-to-SQL Execution Accuracy (Attempt 1) | 8/8 (100.0%) | **8/8 (100.0%)** |
+| Review RAG Grounded Citation Pass Rate | 2/4 (50.0%) | **4/4 (100.0%)** |
+| **Overall Automated Eval Score** | **18/20 (90.0%)** | **20/20 (100.0%)** |
+
+- RAG Retrieval Similarity (4 benchmark queries): `0.722` to `0.758` mean cosine similarity, with `8` to `14` verified inline `[Review N]` citations per answer.

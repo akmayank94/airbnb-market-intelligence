@@ -44,3 +44,10 @@ Airbnb Market Intelligence & AI Copilot is an end-to-end Data Science, BI, and A
 - Engineered domain features: Haversine distance to city center, `guests_per_bedroom`, `is_long_term_stay`, host tenure, 12 binary amenity flags parsed from `amenities_json`, and grouped property types. Explicitly excluded `estimated_revenue_l365d` to prevent target leakage.
 - Computed exact per-listing TreeSHAP contributions (`pred_contrib=True`) on unseen validation folds and saved out-of-fold fair-value scores and top 3 drivers to PostgreSQL (`fact_listing_predictions` and `vw_pricing_intelligence` via `sql/views/create_ml_views.sql`).
 - Saved final model artifacts (`models/lgbm_price_model.joblib`, `models/ml_metrics.json`, `models/feature_importance.csv`) and passed 6 automated ML validation tests in `tests/test_ml_pipeline.py`.
+
+### Phase 4 — AI Market Intelligence Copilot (Text-to-SQL + Review RAG + Eval)
+- Status: Completed
+- Built `src/ai/build_review_index.py` using local RTX 4050 CUDA (`BAAI/bge-small-en-v1.5`) to embed 40,000 stratified recent reviews (10,000 per city) into a deployable 65.8 MB FAISS + Parquet bundle (`data/processed/rag/`).
+- Built `src/ai/review_rag.py` for metadata-filtered cosine-similarity retrieval by city and ML pricing tier.
+- Built `src/ai/text_to_sql.py` powered by Gemini (`gemini-3.5-flash-lite`) with two-layer read-only SQL protection (regex keyword/multi-statement validation + PostgreSQL `SET TRANSACTION READ ONLY` and 10s `statement_timeout`), 1-step automatic SQL self-correction, and cited RAG synthesis.
+- Built 20-case automated evaluation suite (`evals/eval_ai_copilot.py`); caught a 50% RAG citation-formatting drop on run 1 (18/20), tightened prompt citation rules, and verified 20/20 (100%) on run 2.

@@ -26,3 +26,7 @@
 - **Text-to-SQL:** An LLM workflow that translates a plain-English business question into a validated, read-only SQL query and executes it against PostgreSQL.
 - **RAG (Retrieval-Augmented Generation):** Retrieving the most relevant real guest reviews from a vector database and passing them to an LLM so answers are grounded in real evidence.
 - **Faithfulness / Groundedness:** An evaluation metric measuring whether every claim in an AI answer is directly supported by the retrieved SQL output or guest reviews.
+
+- **Defense-in-Depth SQL Guardrails:** Protecting the database at two independent layers—application-level regex validation blocking unsafe keywords/multi-statements, plus PostgreSQL-enforced `SET TRANSACTION READ ONLY` and `statement_timeout`.
+- **Cosine Similarity (FAISS `IndexFlatIP`):** Similarity score (0 to 1) between normalized query and review embeddings; higher scores indicate closer semantic meaning.
+- **Prompt Regression Fix:** Using an automated eval suite to detect a prompt failure (such as missing inline `[Review N]` citations), updating the prompt, and re-running the eval to prove measurable improvement.

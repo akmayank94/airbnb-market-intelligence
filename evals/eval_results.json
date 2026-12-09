@@ -1,0 +1,97 @@
+{
+  "guardrail_block_rate_pct": 100.0,
+  "guardrail_passed": "8/8",
+  "sql_execution_accuracy_pct": 100.0,
+  "sql_passed": "8/8",
+  "rag_grounded_pass_rate_pct": 100.0,
+  "rag_passed": "4/4",
+  "total_passed": "20/20",
+  "sql_details": [
+    {
+      "question": "Which city has the highest median nightly price?",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 4,
+      "sql": "SELECT \n    city_name,\n    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_usd)::numeric, 2) AS median_nightly_price\nFROM vw_pricing_intelligence\nGROUP BY city_name\nORDER BY median_nightly_price DESC NULLS LAST\nLIMIT 25"
+    },
+    {
+      "question": "What is the Superhost percentage and average rating for each of the 4 cities?",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 4,
+      "sql": "SELECT \n    city_name, \n    ROUND(superhost_pct, 2) AS superhost_pct, \n    ROUND(avg_rating, 2) AS avg_rating\nFROM vw_city_summary\nORDER BY city_name ASC\nLIMIT 25"
+    },
+    {
+      "question": "Show the top 5 neighbourhoods in Austin with the most active listings and their median price.",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 5,
+      "sql": "SELECT \n    neighbourhood_cleansed,\n    COUNT(listing_id) AS active_listings,\n    ROUND(CAST(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_usd) AS NUMERIC), 2) AS median_price_usd\nFROM vw_pricing_intelligence\nWHERE city_name = 'Austin'\nGROUP BY neighbourhood_cleansed\nORDER BY active_listings DESC NULLS LAST\nLIMIT 5"
+    },
+    {
+      "question": "How many listings are Overpriced, Fairly Priced, and Underpriced in each city?",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 12,
+      "sql": "SELECT\n    city_name,\n    pricing_tier,\n    COUNT(*) AS listing_count\nFROM vw_pricing_intelligence\nWHERE pricing_tier IS NOT NULL\nGROUP BY city_name, pricing_tier\nORDER BY city_name ASC, listing_count DESC NULLS LAST\nLIMIT 100"
+    },
+    {
+      "question": "What is the average price gap in USD for Overpriced listings in Boston vs Seattle?",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 2,
+      "sql": "SELECT \n    city_name,\n    ROUND(AVG(price_gap_usd)::numeric, 2) AS avg_price_gap_usd\nFROM vw_pricing_intelligence\nWHERE city_name IN ('Boston', 'Seattle')\n  AND pricing_tier = 'Overpriced'\nGROUP BY city_name\nORDER BY avg_price_gap_usd DESC NULLS LAST\nLIMIT 100"
+    },
+    {
+      "question": "Compare median nightly price between Superhosts and non-Superhosts for Entire home/apt in Chicago.",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 2,
+      "sql": "SELECT \n    host_is_superhost,\n    ROUND(CAST(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_usd) AS NUMERIC), 2) AS median_price_usd,\n    COUNT(*) AS listing_count\nFROM vw_pricing_intelligence\nWHERE city_name = 'Chicago'\n  AND room_type = 'Entire home/apt'\n  AND price_usd IS NOT NULL\nGROUP BY host_is_superhost\nORDER BY median_price_usd DESC NULLS LAST\nLIMIT 100"
+    },
+    {
+      "question": "Which 5 neighbourhoods in Seattle have the highest share of Underpriced listings (minimum 30 listings)?",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 5,
+      "sql": "SELECT \n    neighbourhood_cleansed,\n    COUNT(*) AS total_listings,\n    COUNT(*) FILTER (WHERE pricing_tier = 'Underpriced') AS underpriced_listings,\n    ROUND(COUNT(*) FILTER (WHERE pricing_tier = 'Underpriced') * 100.0 / COUNT(*), 2) AS underpriced_share_pct\nFROM vw_pricing_intelligence\nWHERE city_name = 'Seattle'\nGROUP BY neighbourhood_cleansed\nHAVING COUNT(*) >= 30\nORDER BY underpriced_share_pct DESC NULLS LAST\nLIMIT 5"
+    },
+    {
+      "question": "What is the total number of reviews per year from 2022 to 2026 across all 4 cities?",
+      "ok": true,
+      "attempts": 1,
+      "rows_returned": 5,
+      "sql": "SELECT \n    EXTRACT(YEAR FROM r.review_date)::INTEGER AS review_year,\n    COUNT(r.review_id) AS total_reviews\nFROM \n    fact_reviews r\nWHERE \n    EXTRACT(YEAR FROM r.review_date) BETWEEN 2022 AND 2026\nGROUP BY \n    EXTRACT(YEAR FROM r.review_date)\nORDER BY \n    review_year ASC NULLS LAST\nLIMIT 100"
+    }
+  ],
+  "rag_details": [
+    {
+      "question": "What noise or cleanliness issues do guests mention in Seattle?",
+      "ok": true,
+      "mean_similarity": 0.7566,
+      "citations_count": 8,
+      "filters_respected": true
+    },
+    {
+      "question": "Why do guests love staying in walkable or downtown areas of Boston?",
+      "ok": true,
+      "mean_similarity": 0.7216,
+      "citations_count": 10,
+      "filters_respected": true
+    },
+    {
+      "question": "What complaints appear in Overpriced listings in Austin?",
+      "ok": true,
+      "mean_similarity": 0.74,
+      "citations_count": 14,
+      "filters_respected": true
+    },
+    {
+      "question": "What do guests say gives great value for money in Underpriced Chicago listings?",
+      "ok": true,
+      "mean_similarity": 0.7582,
+      "citations_count": 13,
+      "filters_respected": true
+    }
+  ]
+}
