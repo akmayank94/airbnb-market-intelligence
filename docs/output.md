@@ -57,3 +57,11 @@
 | **Overall Automated Eval Score** | **18/20 (90.0%)** | **20/20 (100.0%)** |
 
 - RAG Retrieval Similarity (4 benchmark queries): `0.722` to `0.758` mean cosine similarity, with `8` to `14` verified inline `[Review N]` citations per answer.
+
+## Phase 5A — FastAPI Backend & Dark-Mode Web UI
+- Status: Passed (18/18 total `pytest` checks passed: 8 data quality + 6 ML + 4 FastAPI API)
+- Live local app verified at `http://127.0.0.1:8000` (Swagger docs at `/docs`):
+  - **Market Overview:** 27,435 active priced listings, 2.11M reviews, `$90.71` MAE (`-40.34%` vs. baseline), `20/20` AI Eval badge, interactive Plotly charts.
+  - **Price Simulator:** Live LightGBM prediction + per-feature TreeSHAP percentage impact chart + Fair-Value Gap badge.
+  - **AI SQL Analyst:** Verified read-only SQL execution + collapsible SQL inspector + result table.
+  - **Guest Review RAG:** Metadata-filtered semantic search + formatted inline `[Review N]` citations + evidence cards.

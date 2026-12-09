@@ -51,3 +51,10 @@ Airbnb Market Intelligence & AI Copilot is an end-to-end Data Science, BI, and A
 - Built `src/ai/review_rag.py` for metadata-filtered cosine-similarity retrieval by city and ML pricing tier.
 - Built `src/ai/text_to_sql.py` powered by Gemini (`gemini-3.5-flash-lite`) with two-layer read-only SQL protection (regex keyword/multi-statement validation + PostgreSQL `SET TRANSACTION READ ONLY` and 10s `statement_timeout`), 1-step automatic SQL self-correction, and cited RAG synthesis.
 - Built 20-case automated evaluation suite (`evals/eval_ai_copilot.py`); caught a 50% RAG citation-formatting drop on run 1 (18/20), tightened prompt citation rules, and verified 20/20 (100%) on run 2.
+
+### Phase 5A — FastAPI Backend & Minimalist Dark-Mode Web UI (StaySense AI)
+- Status: Completed
+- Replaced the planned Streamlit prototype with a production-style FastAPI REST backend (`app/api.py`) serving a custom dark-mode single-page web app (`app/static/index.html`, `styles.css`, `app.js`) with auto-generated OpenAPI/Swagger docs at `/docs`.
+- Exposed 6 endpoints: `/api/health`, `/api/overview`, `/api/meta/options`, `/api/predict` (live LightGBM + TreeSHAP), `/api/ai/sql`, and `/api/ai/reviews`.
+- Fixed a Plotly shallow-copy axis mutation bug on horizontal SHAP charts via a fresh `plotLayout()` builder and added markdown/citation formatting in the frontend.
+- Added 4 automated FastAPI `TestClient` tests in `tests/test_api.py` (18/18 total `pytest` suite passing).

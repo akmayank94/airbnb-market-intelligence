@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airbnb Market Intelligence · AI Copilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">StaySense AI</div>
+          <div class="brand-sub">Market Intelligence</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="overview">Market Overview</button>
+        <button class="nav-btn" data-tab="simulator">Price Simulator</button>
+        <button class="nav-btn" data-tab="sql">AI SQL Analyst</button>
+        <button class="nav-btn" data-tab="reviews">Guest Review RAG</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="health-pill">
+          <span class="status-dot"></span> Connecting...
+        </div>
+        <div class="stack-note">PostgreSQL · LightGBM · FAISS · Gemini</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Market Overview</h1>
+          <p id="page-sub" class="muted">4 US Markets (Austin, Chicago, Seattle, Boston) · 100% USD</p>
+        </div>
+        <div class="badge-group">
+          <span class="badge">Snapshot Sep 2026</span>
+          <a class="badge badge-link" href="/docs" target="_blank">API Docs ↗</a>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="card kpi"><div class="kpi-label">Active Priced Listings</div><div class="kpi-val" id="kpi-listings">—</div><div class="kpi-sub">Across 4 USD markets</div></div>
+          <div class="card kpi"><div class="kpi-label">Guest Reviews Indexed</div><div class="kpi-val" id="kpi-reviews">—</div><div class="kpi-sub">40K recent in FAISS RAG</div></div>
+          <div class="card kpi"><div class="kpi-label">LightGBM Fair-Value MAE</div><div class="kpi-val" id="kpi-mae">—</div><div class="kpi-sub accent-green" id="kpi-mae-imp">—</div></div>
+          <div class="card kpi"><div class="kpi-label">AI Eval Suite Score</div><div class="kpi-val" id="kpi-eval">—</div><div class="kpi-sub">Guardrails · SQL · RAG</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Median vs. Average Nightly Price (USD)</div>
+            <div id="chart-city-price" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">ML Fair-Value Pricing Tiers by City</div>
+            <div id="chart-tiers" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Top 8 Global TreeSHAP Price Drivers</div>
+            <div id="chart-shap-global" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Market Summary (PostgreSQL Star Schema)</div>
+            <div class="table-wrap" id="city-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRICE SIMULATOR -->
+      <section id="tab-simulator" class="tab-panel">
+        <div class="sim-grid">
+          <div class="card">
+            <div class="card-title">Listing Configuration</div>
+            <form id="sim-form" class="form-grid">
+              <label>City <select id="sim-city"></select></label>
+              <label>Neighbourhood <select id="sim-nb"></select></label>
+              <label>Room Type <select id="sim-room"></select></label>
+              <label>Property Type <select id="sim-prop"></select></label>
+              <label>Guests <input type="number" id="sim-accom" min="1" max="16" value="4" /></label>
+              <label>Bedrooms <input type="number" id="sim-bedr" min="0" max="10" value="2" /></label>
+              <label>Bathrooms <input type="number" id="sim-bath" min="0.5" max="10" step="0.5" value="1.5" /></label>
+              <label>Beds <input type="number" id="sim-beds" min="1" max="16" value="2" /></label>
+              <label>Min Nights <input type="number" id="sim-minn" min="1" max="365" value="2" /></label>
+              <label>Your Asking Price ($, optional) <input type="number" id="sim-ask" min="10" max="5000" placeholder="e.g. 260" /></label>
+
+              <div class="toggles full">
+                <label class="check"><input type="checkbox" id="sim-superhost" checked /> Superhost</label>
+                <label class="check"><input type="checkbox" id="sim-instant" /> Instant Bookable</label>
+              </div>
+
+              <div class="full">
+                <div class="small-label">Amenities</div>
+                <div class="amenity-pills" id="sim-amenities"></div>
+              </div>
+
+              <button type="submit" class="btn-primary full" id="sim-btn">Predict Fair Nightly Price</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Live Fair-Value Prediction & TreeSHAP Breakdown</div>
+            <div class="pred-hero">
+              <div>
+                <div class="kpi-label">Predicted Fair Nightly Price</div>
+                <div class="pred-price" id="pred-price">$—</div>
+                <div class="muted" id="pred-dist">Configure a listing and click Predict</div>
+              </div>
+              <div id="pred-tier-box"></div>
+            </div>
+            <div id="chart-shap-local" class="chart-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: AI SQL ANALYST -->
+      <section id="tab-sql" class="tab-panel">
+        <div class="card">
+          <div class="card-title">Ask the PostgreSQL Warehouse in Plain English</div>
+          <div class="chip-row" id="sql-chips"></div>
+          <form id="sql-form" class="ask-bar">
+            <input type="text" id="sql-input" placeholder="e.g. Compare median price between Superhosts and non-Superhosts in Chicago..." required />
+            <button type="submit" class="btn-primary" id="sql-btn">Run Analyst</button>
+          </form>
+        </div>
+        <div id="sql-output" class="stack-gap"></div>
+      </section>
+
+      <!-- TAB 4: GUEST REVIEW RAG -->
+      <section id="tab-reviews" class="tab-panel">
+        <div class="card">
+          <div class="card-title">Semantic Search & Grounded Synthesis over 40,000 Guest Reviews</div>
+          <div class="filter-row">
+            <label>City
+              <select id="rag-city">
+                <option value="All">All Cities</option>
+                <option value="Austin">Austin</option>
+                <option value="Chicago">Chicago</option>
+                <option value="Seattle">Seattle</option>
+                <option value="Boston">Boston</option>
+              </select>
+            </label>
+            <label>ML Pricing Tier
+              <select id="rag-tier">
+                <option value="All">All Tiers</option>
+                <option value="Overpriced">Overpriced</option>
+                <option value="Fairly Priced">Fairly Priced</option>
+                <option value="Underpriced">Underpriced</option>
+              </select>
+            </label>
+          </div>
+          <div class="chip-row" id="rag-chips"></div>
+          <form id="rag-form" class="ask-bar">
+            <input type="text" id="rag-input" placeholder="e.g. What complaints appear in overpriced Austin listings?" required />
+            <button type="submit" class="btn-primary" id="rag-btn">Search Reviews</button>
+          </form>
+        </div>
+        <div id="rag-output" class="stack-gap"></div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
