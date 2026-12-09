@@ -13,9 +13,11 @@ EMBED_MODEL_NAME = "BAAI/bge-small-en-v1.5"
 
 class ReviewRetriever:
     def __init__(self, rag_dir: Path = RAG_DIR):
+        import os
         self.index = faiss.read_index(str(rag_dir / "reviews.faiss"))
         self.meta = pd.read_parquet(rag_dir / "reviews_meta.parquet")
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        use_cuda = torch.cuda.is_available() and os.getenv("DB_BACKEND", "postgres") != "duckdb"
+        device = "cuda" if use_cuda else "cpu"
         self.model = SentenceTransformer(EMBED_MODEL_NAME, device=device)
 
     def search(

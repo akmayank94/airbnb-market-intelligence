@@ -235,6 +235,7 @@ function initCopilots() {
         body: JSON.stringify({ question: q }),
       });
       const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `Request failed (${r.status})`);
       out.innerHTML = `
         <div class="card">
           <div class="card-title">Grounded Answer (${d.row_count} rows · Attempt ${d.attempts})</div>
@@ -282,6 +283,7 @@ function initCopilots() {
         }),
       });
       const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `Request failed (${r.status})`);
       const cards = d.reviews.map((rev, idx) => `
         <div class="review-card">
           <div class="review-meta">
