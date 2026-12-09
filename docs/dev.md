@@ -30,3 +30,10 @@ Airbnb Market Intelligence & AI Copilot is an end-to-end Data Science, BI, and A
 ### Phase 0 — Setup & Documentation Foundation
 - Status: In Progress
 - Created project directory layout, `.gitignore`, `.env.example`, and living docs (`dev.md`, `terms.md`, `output.md`).
+
+### Phase 1 — Automated Ingestion, PostgreSQL Star Schema & Data Quality Gate
+- Status: Completed
+- Built `src/etl/download_data.py` to scrape the latest Inside Airbnb snapshot URLs automatically and save `data/raw/manifest.json`.
+- Built star schema (`sql/schema/create_star_schema.sql`) with `dim_city`, `dim_host`, `dim_listing`, and `fact_reviews`, plus analytics views (`sql/views/create_views.sql`: `vw_active_listings`, `vw_city_summary`).
+- Built `src/etl/clean_and_load.py` using PostgreSQL native `COPY` for fast bulk ingestion, nullable integer casting, null-byte stripping, `bathrooms_text` regex fallback, and explicit `is_price_valid` flagging (`0 < price_usd <= 5000`).
+- Added 8 automated assertions in `tests/test_data_quality.py` (USD-only check, price validity, zero duplicate primary keys, zero orphan reviews, US coordinate bounds).
