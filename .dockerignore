@@ -1,0 +1,8 @@
+.venv/
+.git/
+.env
+data/raw/
+powerbi/
+tests/
+__pycache__/
+*.pyc

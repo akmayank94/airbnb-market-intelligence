@@ -12,6 +12,7 @@
 - **Data Quality Gate:** Automated `pytest` assertions run after ETL to block bad data (mixed currencies, null keys, duplicate IDs, extreme price errors) from reaching Power BI or ML.
 - **Valid Priced Listing (`is_price_valid = TRUE`):** A listing with a non-null nightly price strictly above `$0` and at or below `$5,000` USD. Missing prices (inactive/blocked calendars) and extreme placeholder outliers above `$5,000` are kept in `dim_listing` for auditability but excluded from `vw_active_listings`.
 - **PostgreSQL `COPY` Ingestion:** Bulk-loading tabular data directly through PostgreSQL's native `COPY FROM STDIN` stream instead of row-by-row `INSERT` statements, allowing 2.1M+ reviews to load in under a minute.
+- **Dual-Backend Warehouse (`postgres` / `duckdb`):** Architecture pattern using local PostgreSQL for full-scale ETL and BI, paired with a compact read-only embedded DuckDB snapshot for zero-cost, zero-sleep cloud deployment without changing application SQL.
 
 
 ## Machine Learning Terms

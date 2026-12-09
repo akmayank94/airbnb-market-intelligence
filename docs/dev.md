@@ -58,3 +58,9 @@ Airbnb Market Intelligence & AI Copilot is an end-to-end Data Science, BI, and A
 - Exposed 6 endpoints: `/api/health`, `/api/overview`, `/api/meta/options`, `/api/predict` (live LightGBM + TreeSHAP), `/api/ai/sql`, and `/api/ai/reviews`.
 - Fixed a Plotly shallow-copy axis mutation bug on horizontal SHAP charts via a fresh `plotLayout()` builder and added markdown/citation formatting in the frontend.
 - Added 4 automated FastAPI `TestClient` tests in `tests/test_api.py` (18/18 total `pytest` suite passing).
+
+### Phase 5B — Dual-Backend Cloud Packaging & Hugging Face Spaces Deployment
+- Status: Completed
+- Built `src/etl/export_cloud_bundle.py` to export a compact 4.51 MB read-only DuckDB analytical warehouse (`data/cloud/airbnb_cloud.duckdb`) covering 27,435 active listings, ML predictions, SHAP drivers, city summaries, and 813 monthly review buckets (representing all 2,113,461 reviews).
+- Added a unified DB adapter (`src/db.py`) supporting `DB_BACKEND=postgres` locally and `DB_BACKEND=duckdb` in cloud deployment with native read-only enforcement.
+- Added `Dockerfile`, `.dockerignore`, `requirements.cloud.txt`, `packages.txt`, `hf_app.py`, and `deploy_hf.py`; deployed live on Hugging Face Spaces (ZeroGPU free tier) with secrets isolated in Space Settings.

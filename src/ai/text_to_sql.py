@@ -1,18 +1,16 @@
 import os
 import re
+from pathlib import Path
 from typing import Any, Optional
 
 import pandas as pd
-import psycopg2
 from dotenv import load_dotenv
 from google import genai
 
-# load_dotenv()
-from pathlib import Path
+from src.db import get_backend, query_df as db_query_df
 
 ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(dotenv_path=ENV_PATH, override=True)
-
 
 SCHEMA_CONTEXT = """
 You are a senior PostgreSQL data analyst for an Airbnb Market Intelligence warehouse covering 4 US cities (Austin, Chicago, Seattle, Boston) in USD.
@@ -52,21 +50,11 @@ FORBIDDEN_SQL_PATTERN = re.compile(
 )
 
 
-def get_conn():
-    return psycopg2.connect(
-        host=os.getenv("PG_HOST", "localhost"),
-        port=os.getenv("PG_PORT", "5432"),
-        dbname=os.getenv("PG_DATABASE", "airbnb_intelligence"),
-        user=os.getenv("PG_USER", "postgres"),
-        password=os.getenv("PG_PASSWORD", ""),
-    )
-
-
 def get_genai_client() -> tuple[genai.Client, str]:
     api_key = os.getenv("LLM_API_KEY", "").strip()
     if not api_key or api_key == "your_api_key_here":
         raise RuntimeError("Missing valid LLM_API_KEY in .env")
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     return genai.Client(api_key=api_key), model_name
 
 
@@ -95,31 +83,23 @@ def validate_sql(sql: str) -> str:
 
 
 def run_readonly_sql(sql: str) -> pd.DataFrame:
-    """Execute validated SQL inside a PostgreSQL READ ONLY transaction with timeout."""
+    """Execute validated SQL inside a read-only PostgreSQL or DuckDB connection."""
     safe_sql = validate_sql(sql)
-    conn = get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute("SET TRANSACTION READ ONLY;")
-        cur.execute("SET LOCAL statement_timeout = '10s';")
-        cur.execute(safe_sql)
-        cols = [d[0] for d in cur.description]
-        rows = cur.fetchall()
-        cur.close()
-        conn.rollback()
-        return pd.DataFrame(rows, columns=cols)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    return db_query_df(safe_sql, readonly=True)
 
 
 def ask_sql_analyst(question: str) -> dict[str, Any]:
     """Generate SQL from plain English, execute safely with 1 retry, and summarize."""
     client, model_name = get_genai_client()
 
-    prompt = f"{SCHEMA_CONTEXT}\nUser question: {question}\nSQL:"
+    schema = SCHEMA_CONTEXT
+    if get_backend() == "duckdb":
+        schema = schema.replace(
+            "3. fact_reviews (2.11M+ reviews):\n   - review_id, listing_id, city_id, review_date, reviewer_id, reviewer_name, comments",
+            "3. fact_reviews_monthly (pre-aggregated monthly counts across 2.11M+ reviews):\n   - city_name, review_year, review_month, review_count",
+        )
+
+    prompt = f"{schema}\nUser question: {question}\nSQL:"
     resp = client.models.generate_content(model=model_name, contents=prompt)
     sql = clean_sql_output(resp.text)
 
@@ -139,11 +119,11 @@ def ask_sql_analyst(question: str) -> dict[str, Any]:
             error_msg = str(exc)
             if attempt == 0:
                 fix_prompt = (
-                    f"{SCHEMA_CONTEXT}\n"
+                    f"{schema}\n"
                     f"User question: {question}\n"
                     f"Previous SQL failed:\n{sql}\n"
                     f"Error: {error_msg}\n"
-                    f"Write a corrected single read-only PostgreSQL SELECT query:"
+                    f"Write a corrected single read-only SQL SELECT query:"
                 )
                 fix_resp = client.models.generate_content(model=model_name, contents=fix_prompt)
                 sql = clean_sql_output(fix_resp.text)
@@ -200,7 +180,6 @@ def synthesize_review_rag(
         "- MANDATORY: Every single bullet point MUST include at least one exact citation tag in the format [Review 1], [Review 2], etc.\n"
         "- Write separate tags like [Review 1] [Review 3] instead of grouping them like [Reviews 1-3] or [1, 3].\n"
         "- Do not invent claims that are not in the reviews."
-
     )
     resp = client.models.generate_content(model=model_name, contents=prompt)
     return resp.text.strip()

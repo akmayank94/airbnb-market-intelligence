@@ -65,3 +65,10 @@
   - **Price Simulator:** Live LightGBM prediction + per-feature TreeSHAP percentage impact chart + Fair-Value Gap badge.
   - **AI SQL Analyst:** Verified read-only SQL execution + collapsible SQL inspector + result table.
   - **Guest Review RAG:** Metadata-filtered semantic search + formatted inline `[Review N]` citations + evidence cards.
+
+## Phase 5B — Cloud Packaging & Live Deployment
+- Status: Passed (Live & Running on Hugging Face Spaces)
+- Cloud Warehouse Bundle (`data/cloud/airbnb_cloud.duckdb`): `4.51 MB` (`27,435` listings + `813` monthly review buckets covering `2,113,461` total reviews)
+- Cloud-mode API validation (`DB_BACKEND=duckdb`): `4/4` FastAPI tests passed
+- Live Demo URL: `https://mynkey-staysense-airbnb-intelligence.hf.space`
+- Space Repo URL: `https://huggingface.co/spaces/mynkey/staysense-airbnb-intelligence`

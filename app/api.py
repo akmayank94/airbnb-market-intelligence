@@ -1,6 +1,5 @@
 import json
 import math
-import os
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -9,7 +8,6 @@ from typing import Any, List, Optional
 import joblib
 import numpy as np
 import pandas as pd
-import psycopg2
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -22,6 +20,7 @@ load_dotenv(dotenv_path=ROOT_DIR / ".env", override=True)
 
 from src.ai.review_rag import ReviewRetriever
 from src.ai.text_to_sql import ask_sql_analyst, synthesize_review_rag
+from src.db import get_total_review_count, query_df as db_query_df
 from src.ml.train_price_model import AMENITY_PATTERNS, CITY_CENTERS, haversine_km
 
 app = FastAPI(
@@ -38,27 +37,8 @@ _retriever = None
 _sim_lookup = None
 
 
-def get_conn():
-    return psycopg2.connect(
-        host=os.getenv("PG_HOST", "localhost"),
-        port=os.getenv("PG_PORT", "5432"),
-        dbname=os.getenv("PG_DATABASE", "airbnb_intelligence"),
-        user=os.getenv("PG_USER", "postgres"),
-        password=os.getenv("PG_PASSWORD", ""),
-    )
-
-
 def query_df(sql: str) -> pd.DataFrame:
-    conn = get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(sql)
-        cols = [d[0] for d in cur.description]
-        rows = cur.fetchall()
-        cur.close()
-        return pd.DataFrame(rows, columns=cols)
-    finally:
-        conn.close()
+    return db_query_df(sql, readonly=True)
 
 
 def serialize_val(v: Any) -> Any:
@@ -97,7 +77,7 @@ def get_retriever():
 
 
 def get_sim_lookup():
-    """Cache neighbourhood centroids and city medians from PostgreSQL for live simulation."""
+    """Cache neighbourhood centroids and city medians for live simulation."""
     global _sim_lookup
     if _sim_lookup is None:
         nb_df = query_df(
@@ -170,7 +150,6 @@ def get_sim_lookup():
     return _sim_lookup
 
 
-
 class PredictRequest(BaseModel):
     city_name: str = "Austin"
     neighbourhood_cleansed: str
@@ -225,7 +204,7 @@ def get_overview():
         ORDER BY city_name, pricing_tier;
         """
     )
-    review_cnt = int(query_df("SELECT COUNT(*) AS n FROM fact_reviews;").iloc[0]["n"])
+    review_cnt = get_total_review_count()
 
     ml_metrics = json.loads((ROOT_DIR / "models" / "ml_metrics.json").read_text(encoding="utf-8"))
     eval_metrics = json.loads((ROOT_DIR / "evals" / "eval_results.json").read_text(encoding="utf-8"))
