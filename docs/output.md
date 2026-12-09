@@ -20,3 +20,24 @@
 - Unique hosts loaded (`dim_host`): 14,488
 - Data quality actions: 4,363 missing-price listings + 33 extreme price outliers flagged (`is_price_valid = FALSE`); 11,071 duplicate review IDs removed; 0 orphan reviews.
 - Key EDA finding: Average price is substantially higher than median price in all 4 cities (e.g., Austin \$337.13 avg vs. \$229.60 median), confirming strong right-skew from luxury listings—meaning our Phase 3 price model should train on `log1p(price_usd)`.
+
+## Phase 3 — Nightly Price Prediction & Fair-Value Engine
+- Status: Passed (14/14 total `pytest` checks passed: 8 data quality + 6 ML)
+- Validation: 5-fold `GroupKFold(host_id)` on 27,435 active listings (12,911 unique hosts)
+
+| Model | MAE (USD) | MedAE (USD) | RMSE (USD) | MAPE (%) | Log $R^2$ |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Hierarchical Median Baseline | \$152.04 | \$81.73 | \$313.68 | 54.64% | 0.2636 |
+| **LightGBM (`log1p` target)** | **\$90.71** | **\$42.45** | **\$209.64** | **28.86%** | **0.7499** |
+| **Improvement** | **-40.34%** | **-48.06%** | **-33.17%** | **-25.78 pts** | **+0.4863** |
+
+- Fair-Value Pricing Tiers (`fact_listing_predictions`):
+  - `Fairly Priced` (within ±20%): 13,599 listings (49.6%)
+  - `Overpriced` (`>= +20%`): 6,951 listings (25.3%)
+  - `Underpriced` (`<= -20%`): 6,885 listings (25.1%)
+- Top 5 Global SHAP Price Drivers (`mean_abs_shap_log`):
+  1. `accommodates` (0.18818)
+  2. `minimum_nights` (0.17950)
+  3. `neighbourhood_cleansed` (0.12918)
+  4. `property_type_grouped` (0.12021)
+  5. `bedrooms` (0.08826)

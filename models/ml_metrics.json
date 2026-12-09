@@ -1,0 +1,70 @@
+{
+  "n_listings": 27435,
+  "n_unique_hosts": 12911,
+  "n_features": 43,
+  "cv_strategy": "5-fold GroupKFold(host_id)",
+  "final_n_estimators": 410,
+  "baseline": {
+    "mae_usd": 152.04,
+    "medae_usd": 81.73,
+    "rmse_usd": 313.68,
+    "mape_pct": 54.64,
+    "r2_log": 0.2636
+  },
+  "lightgbm": {
+    "mae_usd": 90.71,
+    "medae_usd": 42.45,
+    "rmse_usd": 209.64,
+    "mape_pct": 28.86,
+    "r2_log": 0.7499
+  },
+  "mae_improvement_pct": 40.34,
+  "rmse_improvement_pct": 33.17,
+  "pricing_tier_counts": {
+    "Fairly Priced": 13599,
+    "Overpriced": 6951,
+    "Underpriced": 6885
+  },
+  "top_10_shap_features": [
+    {
+      "feature": "accommodates",
+      "mean_abs_shap_log": 0.18818
+    },
+    {
+      "feature": "minimum_nights",
+      "mean_abs_shap_log": 0.1795
+    },
+    {
+      "feature": "neighbourhood_cleansed",
+      "mean_abs_shap_log": 0.12918
+    },
+    {
+      "feature": "property_type_grouped",
+      "mean_abs_shap_log": 0.12021
+    },
+    {
+      "feature": "bedrooms",
+      "mean_abs_shap_log": 0.08826
+    },
+    {
+      "feature": "bathrooms",
+      "mean_abs_shap_log": 0.07908
+    },
+    {
+      "feature": "reviews_per_month",
+      "mean_abs_shap_log": 0.0609
+    },
+    {
+      "feature": "availability_30",
+      "mean_abs_shap_log": 0.04309
+    },
+    {
+      "feature": "distance_to_center_km",
+      "mean_abs_shap_log": 0.03834
+    },
+    {
+      "feature": "review_scores_cleanliness",
+      "mean_abs_shap_log": 0.03118
+    }
+  ]
+}

@@ -17,6 +17,10 @@
 ## Machine Learning Terms
 - **GroupKFold (Host-Level Split):** A cross-validation strategy that keeps all listings from the same host in either training or validation—never both—to prevent data leakage.
 - **SHAP (SHapley Additive exPlanations):** A method that quantifies how much each feature (e.g., neighborhood, bedrooms, amenities) pushed a listing's predicted price up or down.
+- **Pricing Tier (`pricing_tier`):** Business label derived from `price_gap_pct` (actual vs. predicted fair price): `Overpriced` (`>= +20%`), `Underpriced` (`<= -20%`), and `Fairly Priced` (within `±20%`).
+- **Target Leakage:** Including a feature derived from the target variable (such as `estimated_revenue_l365d`, which is computed using `price_usd`). Explicitly blocked by an assertion in `train_price_model.py` and verified in `test_ml_pipeline.py`.
+- **Log-Scale $R^2$ (`r2_log`):** Variance explained on `log1p(price_usd)`, used alongside USD MAE/MedAE/RMSE because nightly rental prices have a heavy right tail from luxury listings.
+
 
 ## AI Engineering Terms
 - **Text-to-SQL:** An LLM workflow that translates a plain-English business question into a validated, read-only SQL query and executes it against PostgreSQL.

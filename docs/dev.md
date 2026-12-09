@@ -37,3 +37,10 @@ Airbnb Market Intelligence & AI Copilot is an end-to-end Data Science, BI, and A
 - Built star schema (`sql/schema/create_star_schema.sql`) with `dim_city`, `dim_host`, `dim_listing`, and `fact_reviews`, plus analytics views (`sql/views/create_views.sql`: `vw_active_listings`, `vw_city_summary`).
 - Built `src/etl/clean_and_load.py` using PostgreSQL native `COPY` for fast bulk ingestion, nullable integer casting, null-byte stripping, `bathrooms_text` regex fallback, and explicit `is_price_valid` flagging (`0 < price_usd <= 5000`).
 - Added 8 automated assertions in `tests/test_data_quality.py` (USD-only check, price validity, zero duplicate primary keys, zero orphan reviews, US coordinate bounds).
+
+### Phase 3 — Nightly Price ML Model & TreeSHAP Explainability
+- Status: Completed
+- Built `src/ml/train_price_model.py` training a 5-fold `GroupKFold(host_id)` LightGBM regressor on `log1p(price_usd)` across 27,435 active listings (12,911 unique hosts) to prevent host-level data leakage.
+- Engineered domain features: Haversine distance to city center, `guests_per_bedroom`, `is_long_term_stay`, host tenure, 12 binary amenity flags parsed from `amenities_json`, and grouped property types. Explicitly excluded `estimated_revenue_l365d` to prevent target leakage.
+- Computed exact per-listing TreeSHAP contributions (`pred_contrib=True`) on unseen validation folds and saved out-of-fold fair-value scores and top 3 drivers to PostgreSQL (`fact_listing_predictions` and `vw_pricing_intelligence` via `sql/views/create_ml_views.sql`).
+- Saved final model artifacts (`models/lgbm_price_model.joblib`, `models/ml_metrics.json`, `models/feature_importance.csv`) and passed 6 automated ML validation tests in `tests/test_ml_pipeline.py`.
